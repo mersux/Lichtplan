@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import * as db from '../db';
 import type { Fixture, FixtureType, Position, Production } from '../types';
 import { filterFixtures, progress, resetFocused, sortedForPosition } from '../logic/fixtures';
-import { href } from '../router';
+import { href, restoreScroll } from '../router';
 import { ProgressBar, Topbar } from '../ui';
 
 interface Data { production?: Production; positions: Position[]; fixtures: Fixture[]; types: FixtureType[] }
@@ -15,7 +15,11 @@ export function PositionView(props: { id: string }) {
   useEffect(() => {
     let alive = true;
     Promise.all([db.getProduction(props.id), db.listPositions(props.id), db.listFixtures(props.id), db.listTypes()])
-      .then(([production, positions, fixtures, types]) => { if (alive) setData({ production, positions, fixtures, types }); });
+      .then(([production, positions, fixtures, types]) => {
+        if (!alive) return;
+        setData({ production, positions, fixtures, types });
+        requestAnimationFrame(() => { if (alive) restoreScroll(); });
+      });
     return () => { alive = false; };
   }, [props.id]);
 

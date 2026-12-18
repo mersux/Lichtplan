@@ -6,25 +6,28 @@ import { toCsv } from '../logic/csv';
 import { href } from '../router';
 import { Topbar, useLoad } from '../ui';
 
-/** Teilt (iPhone) oder lädt eine Datei herunter. true = erfolgreich. */
-async function saveFile(name: string, content: string, type: string): Promise<boolean> {
+type SaveResult = 'ok' | 'cancelled' | 'failed';
+
+/** Teilt (iPhone) oder lädt eine Datei herunter. */
+async function saveFile(name: string, content: string, type: string): Promise<SaveResult> {
   const file = new File([content], name, { type });
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file] }); return true; }
-    catch (e) { if ((e as Error).name === 'AbortError') return false; }
+    try { await navigator.share({ files: [file] }); return 'ok'; }
+    catch (e) { return (e as Error).name === 'AbortError' ? 'cancelled' : 'failed'; }
   }
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  return true;
+  return 'ok';
 }
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, '_').trim() || 'lichtplan';
 
 async function load() {
   const persisted = (await navigator.storage?.persisted?.().catch(() => false)) ?? false;
-  return { productions: await db.listProductions(), lastBackupAt: await db.getMeta('lastBackupAt'), persisted };
+  const backupJson = await serializeBackup(await db.exportAll());
+  return { productions: await db.listProductions(), lastBackupAt: await db.getMeta('lastBackupAt'), persisted, backupJson };
 }
 
 export function Data() {
@@ -32,11 +35,15 @@ export function Data() {
   const [msg, setMsg] = useState<{ text: string; error?: boolean }>();
 
   const backup = async () => {
-    const json = await serializeBackup(await db.exportAll());
+    // Fertig vorbereitete Sicherung nutzen, damit Teilen noch in der Tipp-Geste startet (Safari)
+    const json = data?.backupJson ?? await serializeBackup(await db.exportAll());
     const day = new Date().toISOString().slice(0, 10);
-    if (await saveFile(`lichtplan-sicherung-${day}.json`, json, 'application/json')) {
+    const r = await saveFile(`lichtplan-sicherung-${day}.json`, json, 'application/json');
+    if (r === 'ok') {
       await db.setMeta('lastBackupAt', Date.now());
       setMsg({ text: 'Sicherung gespeichert.' }); reload();
+    } else if (r === 'failed') {
+      setMsg({ text: 'Sicherung wurde nicht gespeichert. Bitte noch einmal tippen.', error: true }); reload();
     }
   };
 

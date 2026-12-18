@@ -1,10 +1,10 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useState } from 'preact/hooks';
 
-export function Topbar(props: { title: string; back?: string; children?: ComponentChildren }) {
+export function Topbar(props: { title: string; back?: string; onBack?: (e: MouseEvent) => void; children?: ComponentChildren }) {
   return (
     <header class="topbar no-print">
-      {props.back && <a class="btn ghost" href={props.back} aria-label="Zurück">‹ Zurück</a>}
+      {props.back && <a class="btn ghost" href={props.back} aria-label="Zurück" onClick={props.onBack}>‹ Zurück</a>}
       <h1>{props.title}</h1>
       {props.children}
     </header>

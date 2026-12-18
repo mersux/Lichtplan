@@ -16,6 +16,7 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
   const isNew = props.fixtureId === 'new';
   const [data, setData] = useState<Loaded>();
   const [form, setForm] = useState<Form>();
+  const [initial, setInitial] = useState<Form>();
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
       }
       setData({ positions, fixtures, types, existing });
       setForm(f);
+      setInitial(f);
     })();
   }, [props.id, props.fixtureId, props.positionId]);
 
@@ -45,6 +47,10 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
   if (!data || !form) return <div class="screen" />;
   if (!isNew && !data.existing) return <div class="screen"><Topbar title="Gerät nicht gefunden" back={href({ name: 'production', id: props.id })} /></div>;
   const back = href({ name: 'production', id: props.id });
+  const dirty = !!initial && (Object.keys(form) as (keyof Form)[]).some((k) => form[k] !== initial[k]);
+  const onBack = (e: MouseEvent) => {
+    if (dirty && !confirm('Ungespeicherte Änderungen verwerfen?')) e.preventDefault();
+  };
 
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm({ ...form, [k]: v });
   const onInput = (k: 'unit' | 'channel' | 'color' | 'focus' | 'note') => (e: Event) => set(k, (e.target as HTMLInputElement).value);
@@ -86,6 +92,7 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
     await db.putFixtures(changed);
     const byId = new Map(changed.map((x) => [x.id, x]));
     setData({ ...data, existing: byId.get(f.id) ?? f, fixtures: all.map((x) => byId.get(x.id) ?? x) });
+    setInitial(form);
   };
 
   const remove = async () => {
@@ -116,7 +123,7 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
 
   return (
     <div class="screen">
-      <Topbar title={isNew ? 'Neues Gerät' : 'Gerät'} back={back} />
+      <Topbar title={isNew ? 'Neues Gerät' : 'Gerät'} back={back} onBack={onBack} />
       <form class="stack" onSubmit={save}>
         {data.positions.length === 0 && (
           <p class="error">Noch keine Positionen. <a href={href({ name: 'positions', id: props.id })}>Positionen anlegen</a></p>

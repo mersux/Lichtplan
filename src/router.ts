@@ -53,10 +53,28 @@ export function navigate(r: Route): void {
   location.hash = href(r);
 }
 
+const scrollKey = (hash: string) => `scroll:${hash || '#/'}`;
+
+/** Gemerkte Scrollposition für einen Hash (oder null). */
+export function savedScroll(hash: string): number | null {
+  const v = sessionStorage.getItem(scrollKey(hash));
+  return v === null ? null : Number(v);
+}
+
+/** Stellt die gemerkte Scrollposition des aktuellen Hashs wieder her. */
+export function restoreScroll(): void {
+  const y = savedScroll(location.hash);
+  if (y !== null) window.scrollTo(0, y);
+}
+
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(location.hash));
   useEffect(() => {
-    const on = () => { setRoute(parseRoute(location.hash)); window.scrollTo(0, 0); };
+    const on = (e: HashChangeEvent) => {
+      try { sessionStorage.setItem(scrollKey(new URL(e.oldURL).hash), String(window.scrollY)); } catch { /* egal */ }
+      setRoute(parseRoute(location.hash));
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
