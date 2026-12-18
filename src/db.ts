@@ -121,3 +121,24 @@ export async function _resetForTests() {
   dbPromise = null;
   await deleteDB(DB_NAME);
 }
+
+/** Kopiert eine Produktion mit Positionen und Geräten (neue ids, alle Haken offen). */
+export async function duplicateProduction(id: string, newId: () => string): Promise<Production | undefined> {
+  const p = await getProduction(id);
+  if (!p) return undefined;
+  const copy: Production = { ...p, id: newId(), name: `${p.name} (Kopie)`, createdAt: Date.now() };
+  const posMap = new Map<string, string>();
+  const positions = (await listPositions(id)).map((x) => {
+    const nid = newId(); posMap.set(x.id, nid);
+    return { ...x, id: nid, productionId: copy.id };
+  });
+  const fixtures = (await listFixtures(id))
+    .filter((f) => posMap.has(f.positionId))
+    .map((f) => ({ ...f, id: newId(), productionId: copy.id, positionId: posMap.get(f.positionId)!, focused: false }));
+  const tx = (await db()).transaction(['productions', 'positions', 'fixtures'], 'readwrite');
+  await tx.objectStore('productions').put(copy);
+  for (const x of positions) await tx.objectStore('positions').put(x);
+  for (const f of fixtures) await tx.objectStore('fixtures').put(f);
+  await tx.done; await touch();
+  return copy;
+}
