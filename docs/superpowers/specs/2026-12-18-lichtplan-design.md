@@ -62,7 +62,7 @@ Der Nutzer hat **A** gewählt. Ausschlaggebend ist der Offline-Betrieb auf der B
 
 - **Produktion**: Name, Spielstätte, Datum, Notiz
 - **Position**: gehört zu einer Produktion. Name (z. B. „1. Zug“, „Portal links“, „Saal-Brücke“) und Reihenfolge
-- **Gerätetyp** (global, als Vorlage): Name (z. B. „PAR LED RGBW“), Leistung in Watt, Art (PAR/Profiler/Fresnel/PC/Moving Head/Sonstiges)
+- **Gerätetyp** (global, als Vorlage): Name (z. B. „PAR LED RGBW“), Art (PAR/Profiler/Fresnel/PC/Moving Head/Sonstiges)
 - **Gerät**: Position, Platz/Reihenfolge auf der Position, Gerätenummer (Unit #), Kanal (Pult), Gerätetyp, Farbfilter, Fokus-Notiz, Foto (optional), gerichtet (Boolean), Notiz
 
 ## Bildschirme
