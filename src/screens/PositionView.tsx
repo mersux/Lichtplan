@@ -85,7 +85,7 @@ export function PositionView(props: { id: string }) {
                     <span class="fx-type">{(f.typeId && typeName.get(f.typeId)) || '–'}</span>
                     <span class="fx-color">{f.color || '–'}</span>
                   </div>
-                  {f.focus && <div class="fx-focus">{f.focus}</div>}
+                  <div class="fx-focus">{`Fokus: ${f.focus || '–'}`}</div>
                 </a>
                 <button class="check" aria-label="gerichtet" aria-pressed={f.focused ? 'true' : 'false'} onClick={() => toggle(f)}>✓</button>
               </div>

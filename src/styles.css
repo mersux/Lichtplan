@@ -11,9 +11,16 @@
   --danger: #e06a5a;
   --radius: 10px;
   color-scheme: dark;
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }
+/* Deckt die iPhone-Statusleiste ab, damit gescrollter Inhalt nicht darunter durchscheint */
+body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-top);
+  background: var(--bg); z-index: 10; pointer-events: none;
+}
+@media print { body::before { display: none; } }
 /* Kein Doppeltipp-Zoom (iOS), Zoomen mit zwei Fingern bleibt möglich */
 html, body, button, .btn, a, input, select, textarea, label { touch-action: manipulation; }
 body {
@@ -25,7 +32,7 @@ a { color: var(--accent); }
 h1 { font-size: 1.4rem; margin: 0; }
 h2 { font-size: 1.05rem; margin: 0; }
 .screen {
-  padding: calc(env(safe-area-inset-top) + 8px) calc(env(safe-area-inset-right) + 12px)
+  padding: calc(var(--safe-top) + 8px) calc(env(safe-area-inset-right) + 12px)
     calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + 12px);
   max-width: 760px; margin: 0 auto;
 }
@@ -75,7 +82,7 @@ label.field > span { display: block; font-size: 0.85rem; color: var(--muted); ma
 
 /* Hauptansicht */
 .section-head {
-  position: sticky; top: 0; z-index: 2; background: var(--bg); padding-top: calc(env(safe-area-inset-top) + 14px) !important;
+  position: sticky; top: var(--safe-top); z-index: 2; background: var(--bg);
   display: flex; align-items: baseline; justify-content: space-between;
   padding: 14px 2px 6px; border-bottom: 1px solid var(--line);
 }
@@ -86,7 +93,7 @@ label.field > span { display: block; font-size: 0.85rem; color: var(--muted); ma
 .fx-ch { font-weight: 700; min-width: 3.2em; }
 .fx-type { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx-color { color: var(--accent); }
-.fx-focus { color: var(--muted); font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-focus { color: #b5b1a8; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fx.done .fx-main { opacity: 0.55; }
 .check {
   width: 56px; height: 56px; min-height: 56px; padding: 0; flex: none; border-radius: 14px;

@@ -24,7 +24,8 @@ it('zeigt Geräte und hakt ab', async () => {
   render(<PositionView id={p.id} />);
   expect(await screen.findByText('K 12')).toBeTruthy();
   expect(screen.getByText('Profiler 750')).toBeTruthy();
-  expect(screen.getByText('Sessel links')).toBeTruthy();
+  expect(screen.getByText('Fokus: Sessel links')).toBeTruthy();
+  expect(within(row(13)).getByText('Fokus: –')).toBeTruthy();
   expect(screen.getByText('1/2')).toBeTruthy();
   const btn = within(row(12)).getByRole('button', { name: 'gerichtet' });
   expect(btn.getAttribute('aria-pressed')).toBe('false');
