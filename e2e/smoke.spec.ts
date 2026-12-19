@@ -20,7 +20,11 @@ test('Plan anlegen, abhaken und offline weiterarbeiten', async ({ page, context 
 
   await expect(page.getByText('0/3 gerichtet')).toBeVisible();
   const row = page.locator('.fx', { hasText: 'K 11' });
-  await row.getByRole('button', { name: 'gerichtet' }).click();
+  // Schnelles Abhaken darf nicht zoomen (iOS Doppeltipp-Zoom)
+  const check = row.getByRole('button', { name: 'gerichtet' });
+  expect(await check.evaluate((el) => getComputedStyle(el).touchAction)).toBe('manipulation');
+  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).touchAction)).toBe('manipulation');
+  await check.click();
   await expect(page.getByText('1/3 gerichtet')).toBeVisible();
 
   // Offline: Service Worker muss aktiv sein
