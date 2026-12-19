@@ -23,4 +23,12 @@ test('mit Notch: keine Lücke über der ersten Position, Fokus-Zeile beschriftet
   expect(heading!.y - (toolbar!.y + toolbar!.height)).toBeLessThan(30);
 
   await expect(page.locator('.fx-focus').first()).toHaveText('Fokus: –');
+
+  // Alle Tasten der Leiste vollständig sichtbar, nichts abgeschnitten
+  const width = page.viewportSize()!.width;
+  for (const el of await page.locator('.toolbar > *').all()) {
+    const box = (await el.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
 });

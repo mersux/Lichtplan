@@ -115,7 +115,7 @@ label.field > span { display: block; font-size: 0.85rem; color: var(--muted); ma
 .print-page th, .print-page td { border: 1px solid #999; padding: 4px 6px; text-align: left; vertical-align: top; }
 .print-page h1, .print-page h2 { color: #000; }
 
-.toolbar { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0; -webkit-overflow-scrolling: touch; }
-.toolbar > * { flex: none; }
+.toolbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 10px 0 4px; }
+.toolbar > * { font-size: 0.95rem; white-space: normal; text-align: center; line-height: 1.2; padding: 6px 8px; }
 .searchrow { display: flex; gap: 8px; align-items: center; }
 .searchrow input[type=search] { flex: 1; }

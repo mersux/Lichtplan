@@ -58,10 +58,10 @@ export function PositionView(props: { id: string }) {
         <label class="toggle small"><input type="checkbox" checked={onlyOpen} onChange={() => setOnlyOpen(!onlyOpen)} />Nur offene</label>
       </div>
       <div class="toolbar no-print">
-        <a class="btn ghost" href={href({ name: 'positions', id: production.id })}>Positionen</a>
-        <a class="btn ghost" href={href({ name: 'bulk', id: production.id })}>Mehrere anlegen</a>
-        <a class="btn ghost" href={href({ name: 'print', id: production.id })}>Drucken</a>
-        <button class="ghost" onClick={resetAll}>Alle Haken zurücksetzen</button>
+        <a class="btn" href={href({ name: 'positions', id: production.id })}>Positionen</a>
+        <a class="btn" href={href({ name: 'bulk', id: production.id })}>Mehrere anlegen</a>
+        <a class="btn" href={href({ name: 'print', id: production.id })}>Drucken</a>
+        <button onClick={resetAll}>Alle Haken zurücksetzen</button>
       </div>
 
       {data.positions.length === 0 && (
