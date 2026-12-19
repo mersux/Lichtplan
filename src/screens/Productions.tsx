@@ -4,7 +4,7 @@ import { newId, type Production } from '../types';
 import { progress } from '../logic/fixtures';
 import { needsBackupReminder } from '../logic/backup';
 import { href } from '../router';
-import { ProgressBar, Topbar, useLoad } from '../ui';
+import { ProgressBar, Topbar, useBusy, useLoad } from '../ui';
 
 async function load() {
   const productions = await db.listProductions();
@@ -23,12 +23,13 @@ export function Productions() {
   const [data, reload] = useLoad(load, []);
   const [editing, setEditing] = useState<{ p: Production; isNew: boolean } | null>(null);
 
-  const save = async (p: Production) => { await db.putProduction(p); setEditing(null); reload(); };
-  const remove = async (p: Production) => {
+  const [busy, guard] = useBusy();
+  const save = guard(async (p: Production) => { await db.putProduction(p); setEditing(null); reload(); });
+  const remove = guard(async (p: Production) => {
     if (!confirm(`Produktion „${p.name}“ mit allen Positionen und Geräten löschen?`)) return;
     await db.deleteProduction(p.id); reload();
-  };
-  const duplicate = async (p: Production) => { await db.duplicateProduction(p.id, newId); reload(); };
+  });
+  const duplicate = guard(async (p: Production) => { await db.duplicateProduction(p.id, newId); reload(); });
 
   return (
     <div class="screen">
@@ -58,8 +59,8 @@ export function Productions() {
             </a>
             <div class="row" style={{ marginTop: 4 }}>
               <button class="ghost" aria-label={`${p.name} bearbeiten`} onClick={() => setEditing({ p, isNew: false })}>Bearbeiten</button>
-              <button class="ghost" aria-label={`${p.name} duplizieren`} onClick={() => duplicate(p)}>Duplizieren</button>
-              <button class="ghost danger" aria-label={`${p.name} löschen`} onClick={() => remove(p)}>Löschen</button>
+              <button class="ghost" aria-label={`${p.name} duplizieren`} disabled={busy} onClick={() => duplicate(p)}>Duplizieren</button>
+              <button class="ghost danger" aria-label={`${p.name} löschen`} disabled={busy} onClick={() => remove(p)}>Löschen</button>
             </div>
           </li>
         ))}

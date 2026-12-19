@@ -3,13 +3,14 @@ import * as db from '../db';
 import type { FixtureType, Position } from '../types';
 import { bulkCreate } from '../logic/fixtures';
 import { href, navigate } from '../router';
-import { Topbar, parseNum } from '../ui';
+import { Topbar, parseNum, useBusy } from '../ui';
 
 export function BulkCreate(props: { id: string; positionId?: string }) {
   const [positions, setPositions] = useState<Position[]>();
   const [types, setTypes] = useState<FixtureType[]>([]);
   const [f, setF] = useState({ positionId: props.positionId ?? '', count: '', typeId: '', color: '', startUnit: '', startChannel: '' });
   const [error, setError] = useState('');
+  const [busy, guard] = useBusy();
 
   useEffect(() => {
     Promise.all([db.listPositions(props.id), db.listTypes()]).then(([ps, ts]) => {
@@ -20,18 +21,19 @@ export function BulkCreate(props: { id: string; positionId?: string }) {
 
   const set = (k: keyof typeof f) => (e: Event) => setF({ ...f, [k]: (e.target as HTMLInputElement).value });
 
-  const submit = async (e: Event) => {
+  const submit = guard(async (e: Event) => {
     e.preventDefault();
-    if (!f.positionId) return setError('Bitte zuerst eine Position anlegen.');
+    if (!f.positionId) { setError('Bitte zuerst eine Position anlegen.'); return false; }
     const count = parseNum(f.count) ?? 0;
     const created = bulkCreate(await db.listFixtures(props.id), {
       productionId: props.id, positionId: f.positionId, count, typeId: f.typeId || null, color: f.color.trim(),
       startUnit: parseNum(f.startUnit), startChannel: parseNum(f.startChannel),
     });
-    if (created.length === 0) return setError('Anzahl muss zwischen 1 und 100 liegen.');
+    if (created.length === 0) { setError('Anzahl muss zwischen 1 und 100 liegen.'); return false; }
     await db.putFixtures(created);
     navigate({ name: 'production', id: props.id });
-  };
+    return true;
+  });
 
   return (
     <div class="screen">
@@ -57,7 +59,7 @@ export function BulkCreate(props: { id: string; positionId?: string }) {
           </div>
           <p class="small muted">Nummer und Kanal zählen je Gerät um 1 weiter. Die Geräte werden ans Ende der Position gehängt.</p>
           {error && <p class="error">{error}</p>}
-          <button type="submit" class="primary" style={{ width: '100%' }}>Anlegen</button>
+          <button type="submit" class="primary" style={{ width: '100%' }} disabled={busy}>Anlegen</button>
         </form>
       )}
     </div>

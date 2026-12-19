@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import * as db from '../db';
 import { newId, type Position } from '../types';
 import { href } from '../router';
-import { Topbar, useLoad } from '../ui';
+import { Topbar, useBusy, useLoad } from '../ui';
 
 async function load(id: string) {
   const [production, positions, fixtures] = await Promise.all([db.getProduction(id), db.listPositions(id), db.listFixtures(id)]);
@@ -15,7 +15,8 @@ export function Positions(props: { id: string }) {
   const [data, reload] = useLoad(() => load(props.id), [props.id]);
   const [name, setName] = useState('');
 
-  const add = async (e: Event) => {
+  const [, guard] = useBusy();
+  const add = guard(async (e: Event) => {
     e.preventDefault();
     const n = name.trim();
     if (!n) return;
@@ -23,7 +24,7 @@ export function Positions(props: { id: string }) {
     const order = existing.length ? existing[existing.length - 1].order + 1 : 0;
     await db.putPosition({ id: newId(), productionId: props.id, name: n, order });
     setName(''); reload();
-  };
+  });
   const move = async (i: number, dir: -1 | 1) => {
     const a = data!.positions[i], b = data!.positions[i + dir];
     if (!b) return;

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 
 export function Topbar(props: { title: string; back?: string; onBack?: (e: MouseEvent) => void; children?: ComponentChildren }) {
   return (
@@ -36,4 +36,21 @@ export function parseNum(v: string): number | null {
   if (t === '') return null;
   const n = Number(t);
   return Number.isFinite(n) ? Math.trunc(n) : null;
+}
+
+/**
+ * Schutz gegen doppeltes Tippen: guard(fn) führt fn nur aus, wenn gerade nichts läuft.
+ * Gibt fn `true` zurück (z. B. weil danach weg-navigiert wird), bleibt die Sperre bestehen.
+ */
+export function useBusy(): [boolean, <A extends unknown[]>(fn: (...a: A) => Promise<boolean | void>) => (...a: A) => Promise<void>] {
+  const lock = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const guard = useCallback(<A extends unknown[]>(fn: (...a: A) => Promise<boolean | void>) => async (...a: A) => {
+    if (lock.current) return;
+    lock.current = true; setBusy(true);
+    let keep = false;
+    try { keep = (await fn(...a)) === true; }
+    finally { if (!keep) { lock.current = false; setBusy(false); } }
+  }, []);
+  return [busy, guard];
 }

@@ -4,7 +4,7 @@ import { newId, type Fixture, type FixtureType, type Position } from '../types';
 import { duplicateFixture, moveFixture, sortedForPosition } from '../logic/fixtures';
 import { shrinkPhoto } from '../logic/photo';
 import { href, navigate } from '../router';
-import { Topbar, parseNum } from '../ui';
+import { Topbar, parseNum, useBusy } from '../ui';
 
 interface Form { positionId: string; unit: string; channel: string; typeId: string; color: string; focus: string; note: string; focused: boolean; photo: Blob | null }
 interface Loaded { positions: Position[]; fixtures: Fixture[]; types: FixtureType[]; existing?: Fixture }
@@ -18,6 +18,7 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
   const [form, setForm] = useState<Form>();
   const [initial, setInitial] = useState<Form>();
   const [error, setError] = useState('');
+  const [busy, guard] = useBusy();
 
   useEffect(() => {
     (async () => {
@@ -71,35 +72,42 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
     return f;
   };
 
-  const save = async (e: Event) => { e.preventDefault(); if (await persist()) navigate({ name: 'production', id: props.id }); };
+  const save = guard(async (e: Event) => {
+    e.preventDefault();
+    if (!(await persist())) return false;
+    navigate({ name: 'production', id: props.id });
+    return true;
+  });
 
-  const duplicate = async () => {
+  const duplicate = guard(async () => {
     const f = await persist();
-    if (!f) return;
+    if (!f) return false;
     const all = [...data.fixtures.filter((x) => x.id !== f.id), f];
     const changed = duplicateFixture(all, f.id);
     await db.putFixtures(changed);
     const known = new Set(all.map((x) => x.id));
     const copy = changed.find((x) => !known.has(x.id))!;
     navigate({ name: 'fixture', id: props.id, fixtureId: copy.id });
-  };
+    return true;
+  });
 
-  const move = async (dir: -1 | 1) => {
+  const move = guard(async (dir: -1 | 1) => {
     const f = await persist();
-    if (!f) return;
+    if (!f) return false;
     const all = [...data.fixtures.filter((x) => x.id !== f.id), f];
     const changed = moveFixture(all, f.id, dir);
     await db.putFixtures(changed);
     const byId = new Map(changed.map((x) => [x.id, x]));
     setData({ ...data, existing: byId.get(f.id) ?? f, fixtures: all.map((x) => byId.get(x.id) ?? x) });
     setInitial(form);
-  };
+  });
 
-  const remove = async () => {
-    if (!data.existing || !confirm('Dieses Gerät löschen?')) return;
+  const remove = guard(async () => {
+    if (!data.existing || !confirm('Dieses Gerät löschen?')) return false;
     await db.deleteFixture(data.existing.id);
     navigate({ name: 'production', id: props.id });
-  };
+    return true;
+  });
 
   const onType = async (e: Event) => {
     const v = (e.target as HTMLSelectElement).value;
@@ -157,14 +165,14 @@ export function FixtureEdit(props: { id: string; fixtureId: string; positionId?:
           </div>
         </div>
         {error && <p class="error">{error}</p>}
-        <button type="submit" class="primary" style={{ width: '100%' }}>Speichern</button>
+        <button type="submit" class="primary" style={{ width: '100%' }} disabled={busy}>Speichern</button>
         <div class="row" style={{ flexWrap: 'wrap' }}>
-          <button type="button" onClick={duplicate}>Duplizieren</button>
+          <button type="button" disabled={busy} onClick={duplicate}>Duplizieren</button>
           {!isNew && <>
-            <button type="button" aria-label="Nach oben" disabled={idx <= 0} onClick={() => move(-1)}>↑</button>
-            <button type="button" aria-label="Nach unten" disabled={idx < 0 || idx >= siblings.length - 1} onClick={() => move(1)}>↓</button>
+            <button type="button" aria-label="Nach oben" disabled={busy || idx <= 0} onClick={() => move(-1)}>↑</button>
+            <button type="button" aria-label="Nach unten" disabled={busy || idx < 0 || idx >= siblings.length - 1} onClick={() => move(1)}>↓</button>
             <span class="grow" />
-            <button type="button" class="danger" onClick={remove}>Löschen</button>
+            <button type="button" class="danger" disabled={busy} onClick={remove}>Löschen</button>
           </>}
         </div>
       </form>
